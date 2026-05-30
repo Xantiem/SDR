@@ -1,0 +1,184 @@
+ADS-B Reception with readsb — Web Browser Guide
+
+================================================
+WHAT YOU NEED
+================================================
+
+Hardware:
+  - RTL-SDR dongle (RTL2832U-based)
+  - Antenna tuned for 1090 MHz
+    (a quarter-wave vertical ~69mm works; a dedicated ADS-B
+     antenna gives significantly better range)
+
+Software (install via yay):
+  - readsb        yay -S readsb
+  - tar1090       yay -S tar1090   (better map frontend)
+
+Check your dongle is detected before anything else:
+
+    rtl_test -t
+
+================================================
+QUICK START — BUILT-IN MAP
+================================================
+
+readsb has a built-in web server. One command and you're live:
+
+    readsb --device-type rtlsdr --gain -10 --net \
+      --lat YOUR_LAT --lon YOUR_LON \
+      --write-json /tmp/readsb
+
+Replace YOUR_LAT and YOUR_LON with your antenna's coordinates
+in decimal degrees, e.g. 50.8503 and 4.3517.
+
+Then open a browser and go to:
+
+    http://localhost:8080
+
+You will see a map with aircraft positions updating in real time.
+Press Ctrl+C in the terminal to stop everything.
+
+
+================================================
+BETTER MAP — TAR1090 FRONTEND
+================================================
+
+tar1090 is a significantly improved map interface: aircraft trails,
+filtering, range rings, detailed info panels, and a cleaner UI.
+
+Step 1 — Run readsb writing JSON to a directory:
+
+    readsb --device-type rtlsdr --gain -10 --net \
+      --lat YOUR_LAT --lon YOUR_LON \
+      --write-json /tmp/readsb
+
+Step 2 — In a second terminal, point tar1090 at that directory.
+Edit its config:
+
+    sudo nano /etc/default/tar1090
+
+Set the JSON directory:
+
+    JSON_DIR="/tmp/readsb"
+
+Step 3 — Start tar1090:
+
+    sudo systemctl start tar1090
+
+Other attempt in interactive mode:
+    dump1090 --interactive --net --lat 50.8503 --lon 4.3517
+
+Step 4 — Open the browser:
+
+    http://localhost:8080
+
+To stop:
+
+    Ctrl+C in the readsb terminal
+    sudo systemctl stop tar1090
+
+
+================================================
+WHAT YOU SEE ON THE MAP
+================================================
+
+Each aircraft appears as an icon showing:
+
+  - Position updated every ~1 second
+  - Track trail showing recent flight path
+  - Callsign / flight number
+  - Altitude (feet or metres)
+  - Ground speed (knots)
+  - Heading / track
+  - ICAO 24-bit address (unique aircraft identifier)
+  - Vertical rate (climbing / descending)
+  - Squawk code
+
+Click any aircraft to see its full detail panel.
+Aircraft that stop transmitting fade and disappear after ~60 seconds.
+
+
+================================================
+GAIN TUNING FOR BEST RECEPTION
+================================================
+
+Gain has the biggest impact on how many aircraft you receive.
+--gain -10 enables autogain and is the recommended starting point.
+
+Signs your gain is too HIGH:
+  - Lots of messages but few or no position fixes
+  - Aircraft appear briefly then vanish
+  - Stats show high message rate but low position rate
+
+Signs your gain is too LOW:
+  - Very few aircraft visible
+  - Only close aircraft appear (under 50 nm)
+
+To tune manually, try values in steps of 5:
+
+    readsb --device-type rtlsdr --gain 40 --net \
+      --lat YOUR_LAT --lon YOUR_LON \
+      --write-json /tmp/readsb
+
+Common starting values: 40, 45, 48. Reduce if overloaded.
+
+To see valid gain values for your specific dongle:
+
+    rtl_test -t 2>&1 | grep -i gain
+
+
+================================================
+CHECKING RECEPTION WITHOUT THE MAP
+================================================
+
+To verify readsb is actually decoding messages before opening
+a browser, watch the JSON stats file:
+
+    watch -n2 cat /tmp/readsb/stats.json
+
+Or stream raw SBS output directly to the terminal (one line
+per decoded message):
+
+    nc localhost 30003
+
+A healthy feed shows a steady stream of lines. Each line is
+one ADS-B message from one aircraft.
+
+
+================================================
+ANTENNA PLACEMENT TIPS
+================================================
+
+  - Higher is better — line of sight to the aircraft matters most
+  - Outdoors or near a window facing open sky
+  - Away from metal objects and other antennas
+  - A ground plane (small metal disc under the antenna base)
+    significantly improves a vertical antenna's pattern
+  - ADS-B is at 1090 MHz — keep coax runs short or use low-loss
+    cable; cheap coax loses signal fast at this frequency
+
+
+================================================
+COMMON ISSUES
+================================================
+
+No aircraft appearing at all:
+  - Run rtl_test -t and confirm the dongle is detected
+  - Check the DVB driver is not loaded (see WHAT YOU NEED above)
+  - Try a higher gain value (--gain 48)
+  - Confirm your antenna is connected
+
+Map loads but stays empty:
+  - Confirm readsb is running and /tmp/readsb/aircraft.json exists
+  - Check tar1090 JSON_DIR matches the readsb --write-json path
+  - Try refreshing the browser
+
+Only seeing 1-2 aircraft:
+  - Gain too low or antenna in a poor position
+  - Try moving the antenna to a window or outdoors
+  - Increase gain in small steps
+
+Port 8080 already in use:
+  - Another service is using 8080; change readsb's port:
+      --net-http-port 8090
+    then open http://localhost:8090

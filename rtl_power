@@ -1,0 +1,118 @@
+```
+rtl_power — Frequency Scanner Quick Reference
+
+A command-line tool for scanning wide frequency ranges with an RTL-SDR dongle
+and logging signal power to a CSV file.
+
+=============================================================================
+REQUIREMENTS
+=============================================================================
+
+- RTL-SDR dongle (e.g. RTLSDRBlog V4)
+- rtl-sdr package installed
+- SDR++ or other SDR software must be closed before running
+  (only one program can use the dongle at a time)
+
+=============================================================================
+BASIC COMMAND STRUCTURE
+=============================================================================
+
+rtl_power -f <start>:<stop>:<step> -g <gain> -i <interval> -e <duration> output.csv
+
+=============================================================================
+PARAMETERS
+=============================================================================
+
+-f   Frequency range and step. Format: start:stop:step
+     Example: 430M:470M:10k
+
+-g   Gain in dB. Match to your SDR++ gain setting.
+     Example: 40
+
+-i   Integration interval in seconds per sweep.
+     Example: 10
+
+-e   How long to run. Supports s (seconds), m (minutes), h (hours).
+     Example: 10m
+
+output.csv   Name of the CSV file to write results to.
+
+=============================================================================
+COMMON EXAMPLES
+=============================================================================
+
+Scan 430-470 MHz for 10 minutes (UHF, good for PMR/DMR/amateur):
+  rtl_power -f 430M:470M:10k -g 40 -i 10 -e 10m output.csv
+
+Scan for 1 hour:
+  rtl_power -f 430M:470M:10k -g 40 -i 10 -e 1h output.csv
+
+Narrow scan of PMR446 band only:
+  rtl_power -f 446M:446.2M:1k -g 40 -i 10 -e 10m output.csv
+
+Scan 2m amateur band:
+  rtl_power -f 144M:146M:5k -g 40 -i 10 -e 10m output.csv
+
+=============================================================================
+CHECKING OUTPUT
+=============================================================================
+
+Verify the scan is producing data:
+  head output.csv
+
+Check file size:
+  ls -lh output.csv
+
+=============================================================================
+VISUALISING RESULTS
+=============================================================================
+
+Download heatmap.py (if not already installed):
+  wget https://raw.githubusercontent.com/keenerd/rtl-sdr/master/rtl_power/heatmap.py
+
+Generate heatmap:
+  python heatmap.py output.csv heatmap.png
+
+Open the result:
+  xdg-open heatmap.png
+
+One-liner (run after scan finishes):
+  python heatmap.py output.csv heatmap.png && xdg-open heatmap.png
+
+=============================================================================
+WORKFLOW
+=============================================================================
+
+1. Close SDR++ (free up the dongle)
+2. Run rtl_power scan
+3. Wait for scan to complete
+4. Run heatmap.py on output.csv
+5. Open heatmap.png to identify active frequencies
+6. Tune SDR++ to signals of interest
+
+=============================================================================
+TIPS
+=============================================================================
+
+- Gain too high? Reduce -g if you see noise or overloading. Try 35 instead of 40.
+- Smaller step = more detail but slower sweep. 10k is good for UHF.
+- Shorter interval = more time resolution in the heatmap.
+- Active signals appear as bright horizontal lines in the heatmap.
+- Combine with DSD-neo to decode digital voice (DMR, Fusion, etc.)
+
+=============================================================================
+TROUBLESHOOTING
+=============================================================================
+
+No supported devices found
+  -> Close SDR++ first; only one program can use the dongle
+
+output.csv is empty
+  -> Check that the scan finished; run: head output.csv
+
+heatmap.png not generated
+  -> Ensure output.csv has data before running heatmap.py
+
+No signals visible in heatmap
+  -> Try increasing gain or scanning a narrower range
+```

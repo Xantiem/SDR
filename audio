@@ -1,0 +1,7 @@
+Load sink:
+
+pactl load-module module-null-sink sink_name=dsd_sink sink_properties=device.description=DSD_Sink
+
+Remove sink:
+
+pactl unload-module 45
