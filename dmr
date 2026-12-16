@@ -1,0 +1,2 @@
+dsd-neo -fs -i tcp:127.0.0.1:7355
+--> Hook up from SDR++ and pass over tcp socket
